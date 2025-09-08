@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-2 md:px-4 py-4 md:py-8 max-w-7xl">
+        <!-- Header -->
+        <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-8">
+            <h1 class="text-xl md:text-3xl font-bold text-gray-800 mb-2">Sistem Ketidakhadiran Siswa RPL</h1>
+            <p class="text-sm md:text-base text-gray-600">Catat siswa yang tidak masuk dan buat rekap bulanan dengan mudah</p>
+        </div>
+
+        <!-- Filter Kelas -->
+        <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-8">
+            <h2 class="text-lg md:text-xl font-semibold text-gray-800 mb-4">Filter Kelas</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-wrap gap-2 md:gap-4">
+                <button onclick="filterKelas('semua')" id="btn-semua" 
+                        class="px-3 py-2 md:px-4 md:py-2 bg-blue-600 text-white rounded-lg text-sm md:text-base font-medium transition-colors hover:bg-blue-700">
+                    Semua Kelas
+                </button>
+                <button onclick="filterKelas('XI RPL 1')" id="btn-xi-rpl-1" 
+                        class="px-3 py-2 md:px-4 md:py-2 bg-gray-200 text-gray-700 rounded-lg text-sm md:text-base font-medium transition-colors hover:bg-gray-300">
+                    XI RPL 1
+                </button>
+                <button onclick="filterKelas('XI RPL 2')" id="btn-xi-rpl-2" 
+                        class="px-3 py-2 md:px-4 md:py-2 bg-gray-200 text-gray-700 rounded-lg text-sm md:text-base font-medium transition-colors hover:bg-gray-300">
+                    XI RPL 2
+                </button>
+                <button onclick="filterKelas('XII RPL')" id="btn-xii-rpl" 
+                        class="px-3 py-2 md:px-4 md:py-2 bg-gray-200 text-gray-700 rounded-lg text-sm md:text-base font-medium transition-colors hover:bg-gray-300">
+                    XII RPL
+                </button>
+                <button onclick="filterKelas('X RPL')" id="btn-x-rpl" 
+                        class="px-3 py-2 md:px-4 md:py-2 bg-gray-200 text-gray-700 rounded-lg text-sm md:text-base font-medium transition-colors hover:bg-gray-300">
+                    X RPL
+                </button>
+            </div>
+        </div>
+
+        <!-- Ketidakhadiran Harian -->
+        <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-8">
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6">
+                <h2 class="text-lg md:text-xl font-semibold text-gray-800 mb-4 lg:mb-0">Siswa Tidak Masuk Hari Ini</h2>
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto">
+                    <input type="date" id="tanggalAbsen" 
+                           class="w-full sm:w-auto px-3 py-2 md:px-4 md:py-2 border border-gray-300 rounded-lg text-sm md:text-base focus:ring-2 focus:ring-blue-500">
+                    <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <button onclick="downloadSpreadsheet()" 
+                                class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition-colors flex items-center justify-center gap-1 md:gap-2">
+                            📊 <span class="hidden sm:inline">Download</span> Rekap
+                        </button>
+                        <button onclick="downloadRekapBulanan()" 
+                                class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition-colors flex items-center justify-center gap-1 md:gap-2">
+                            📅 <span class="hidden sm:inline">Rekap</span> Bulanan
+                        </button>
+                        <button onclick="hapusSemuaData()" 
+                                class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition-colors flex items-center justify-center gap-1 md:gap-2">
+                            🗑️ <span class="hidden sm:inline">Hapus</span> Semua
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistik -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-yellow-50 p-4 rounded-lg text-center">
+                    <div class="text-2xl font-bold text-yellow-600" id="countSakit">0</div>
+                    <div class="text-sm text-yellow-700">Sakit</div>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg text-center">
+                    <div class="text-2xl font-bold text-blue-600" id="countIzin">0</div>
+                    <div class="text-sm text-blue-700">Izin</div>
+                </div>
+                <div class="bg-red-50 p-4 rounded-lg text-center">
+                    <div class="text-2xl font-bold text-red-600" id="countAlpa">0</div>
+                    <div class="text-sm text-red-700">Alpa</div>
+                </div>
+            </div>
+
+            <!-- Daftar Siswa -->
+            <div class="overflow-x-auto -mx-4 md:mx-0">
+                <table class="w-full min-w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-medium text-gray-700">No</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-medium text-gray-700">Nama</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-medium text-gray-700 hidden sm:table-cell">Kelas</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-medium text-gray-700 hidden lg:table-cell">NIS</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-center text-xs md:text-sm font-medium text-gray-700">Status</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-center text-xs md:text-sm font-medium text-gray-700">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="daftarSiswa" class="divide-y divide-gray-200">
+                        <!-- Data siswa akan ditampilkan di sini -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Riwayat Ketidakhadiran -->
+        <div class="bg-white rounded-xl shadow-lg p-4 md:p-6">
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6">
+                <h2 class="text-lg md:text-xl font-semibold text-gray-800 mb-4 lg:mb-0">Riwayat Ketidakhadiran</h2>
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 w-full sm:w-auto">
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <label class="text-xs md:text-sm font-medium text-gray-700 whitespace-nowrap">Dari:</label>
+                            <input type="date" id="tanggalMulai" 
+                                   class="w-full sm:w-auto px-2 py-1 md:px-3 md:py-2 border border-gray-300 rounded-lg text-xs md:text-sm focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <label class="text-xs md:text-sm font-medium text-gray-700 whitespace-nowrap">Sampai:</label>
+                            <input type="date" id="tanggalAkhir" 
+                                   class="w-full sm:w-auto px-2 py-1 md:px-3 md:py-2 border border-gray-300 rounded-lg text-xs md:text-sm focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <button onclick="resetFilterTanggal()" 
+                            class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-2 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition-colors w-full sm:w-auto">
+                        Reset Filter
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto -mx-4 md:mx-0">
+                <table class="w-full min-w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-medium text-gray-700">Tanggal</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-medium text-gray-700">Nama</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-medium text-gray-700 hidden sm:table-cell">Kelas</th>
+                            <th class="px-2 md:px-4 py-2 md:py-3 text-center text-xs md:text-sm font-medium text-gray-700">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="riwayatAbsensi" class="divide-y divide-gray-200">
+                        <!-- Riwayat akan ditampilkan di sini -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage
+        let dataSiswa = [];
+        let dataAbsensi = [];
+        let kelasFilter = 'semua';
+
+        // Fungsi untuk menyimpan data ke localStorage
+        function simpanData() {
+            localStorage.setItem('dataAbsensiSiswa', JSON.stringify(dataAbsensi));
+            localStorage.setItem('kelasFilterAbsensi', kelasFilter);
+        }
+
+        // Fungsi untuk memuat data dari localStorage
+        function muatData() {
+            const savedAbsensi = localStorage.getItem('dataAbsensiSiswa');
+            const savedFilter = localStorage.getItem('kelasFilterAbsensi');
+            
+            if (savedAbsensi) {
+                dataAbsensi = JSON.parse(savedAbsensi);
+            }
+            
+            if (savedFilter) {
+                kelasFilter = savedFilter;
+                // Update tampilan filter
+                document.querySelectorAll('[id^="btn-"]').forEach(btn => {
+                    btn.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium transition-colors hover:bg-gray-300';
+                });
+                
+                const activeBtn = document.getElementById(`btn-${kelasFilter.replace(/\s+/g, '-').toLowerCase()}`);
+                if (activeBtn) {
+                    activeBtn.className = 'px-4 py-2 bg-blue-600 text-white rounded-lg font-medium transition-colors hover:bg-blue-700';
+                }
+            }
+        }
+
+        // Set tanggal hari ini
+        document.getElementById('tanggalAbsen').value = new Date().toISOString().split('T')[0];
+
+        // Fungsi untuk filter kelas
+        function filterKelas(kelas) {
+            kelasFilter = kelas;
+            
+            // Update button styles
+            document.querySelectorAll('[id^="btn-"]').forEach(btn => {
+                btn.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium transition-colors hover:bg-gray-300';
+            });
+            
+            const activeBtn = document.getElementById(`btn-${kelas.replace(/\s+/g, '-').toLowerCase()}`);
+            if (activeBtn) {
+                activeBtn.className = 'px-4 py-2 bg-blue-600 text-white rounded-lg font-medium transition-colors hover:bg-blue-700';
+            }
+            
+            // Simpan filter yang dipilih
+            simpanData();
+            tampilkanDaftarSiswa();
+        }
+
+        // Fungsi untuk menampilkan daftar siswa
+        function tampilkanDaftarSiswa() {
+            const tbody = document.getElementById('daftarSiswa');
+            const tanggal = document.getElementById('tanggalAbsen').value;
+            
+            tbody.innerHTML = '';
+
+            // Filter siswa berdasarkan kelas
+            let siswaFiltered = dataSiswa;
+            if (kelasFilter !== 'semua') {
+                siswaFiltered = dataSiswa.filter(siswa => siswa.kelas === kelasFilter);
+            }
+
+            siswaFiltered.forEach((siswa, index) => {
+                // Cek apakah sudah absen hari ini
+                const absenHariIni = dataAbsensi.find(absen => 
+                    absen.siswaId === siswa.id && absen.tanggal === tanggal
+                );
+
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                row.innerHTML = `
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-xs md:text-sm text-gray-900">${index + 1}</td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-xs md:text-sm font-medium text-gray-900">
+                        <div class="truncate max-w-32 md:max-w-none" title="${siswa.nama}">${siswa.nama}</div>
+                        <div class="text-xs text-gray-500 sm:hidden">${siswa.kelas}</div>
+                    </td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-xs md:text-sm text-gray-700 hidden sm:table-cell">${siswa.kelas}</td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-xs md:text-sm text-gray-700 hidden lg:table-cell">${siswa.nis}</td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-center">
+                        <select id="status-${siswa.id}" onchange="updateStatus(${siswa.id})" 
+                                class="w-full px-2 py-1 md:px-3 md:py-1 border border-gray-300 rounded text-xs md:text-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="">Hadir</option>
+                            <option value="sakit" ${absenHariIni?.status === 'sakit' ? 'selected' : ''}>Sakit</option>
+                            <option value="izin" ${absenHariIni?.status === 'izin' ? 'selected' : ''}>Izin</option>
+                            <option value="alpa" ${absenHariIni?.status === 'alpa' ? 'selected' : ''}>Alpa</option>
+                        </select>
+                    </td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-center">
+                        <button onclick="resetStatus(${siswa.id})" 
+                                class="text-blue-600 hover:text-blue-800 text-xs md:text-sm font-medium px-2 py-1 rounded hover:bg-blue-50">
+                            Reset
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+
+            updateStatistik();
+        }
+
+        // Fungsi untuk update status kehadiran
+        function updateStatus(siswaId) {
+            const status = document.getElementById(`status-${siswaId}`).value;
+            const tanggal = document.getElementById('tanggalAbsen').value;
+            
+            // Hapus absensi lama jika ada
+            dataAbsensi = dataAbsensi.filter(absen => 
+                !(absen.siswaId === siswaId && absen.tanggal === tanggal)
+            );
+
+            // Tambah absensi baru hanya jika tidak hadir
+            if (status) {
+                const siswa = dataSiswa.find(s => s.id === siswaId);
+                dataAbsensi.push({
+                    id: Date.now(),
+                    siswaId: siswaId,
+                    nama: siswa.nama,
+                    kelas: siswa.kelas,
+                    nis: siswa.nis,
+                    tanggal: tanggal,
+                    status: status,
+                    waktu: new Date().toLocaleTimeString('id-ID')
+                });
+            }
+
+            updateStatistik();
+            tampilkanRiwayat();
+            simpanData(); // Simpan data setiap kali ada perubahan
+        }
+
+        // Fungsi untuk reset status
+        function resetStatus(siswaId) {
+            const tanggal = document.getElementById('tanggalAbsen').value;
+            
+            // Hapus absensi
+            dataAbsensi = dataAbsensi.filter(absen => 
+                !(absen.siswaId === siswaId && absen.tanggal === tanggal)
+            );
+
+            // Reset dropdown
+            document.getElementById(`status-${siswaId}`).value = '';
+
+            updateStatistik();
+            tampilkanRiwayat();
+            simpanData(); // Simpan data setiap kali ada perubahan
+        }
+
+        // Fungsi untuk update statistik
+        function updateStatistik() {
+            const tanggal = document.getElementById('tanggalAbsen').value;
+            let absenHariIni = dataAbsensi.filter(absen => absen.tanggal === tanggal);
+
+            // Filter berdasarkan kelas jika diperlukan
+            if (kelasFilter !== 'semua') {
+                absenHariIni = absenHariIni.filter(absen => absen.kelas === kelasFilter);
+            }
+
+            const counts = {
+                sakit: absenHariIni.filter(a => a.status === 'sakit').length,
+                izin: absenHariIni.filter(a => a.status === 'izin').length,
+                alpa: absenHariIni.filter(a => a.status === 'alpa').length
+            };
+
+            document.getElementById('countSakit').textContent = counts.sakit;
+            document.getElementById('countIzin').textContent = counts.izin;
+            document.getElementById('countAlpa').textContent = counts.alpa;
+        }
+
+        // Fungsi untuk menampilkan riwayat
+        function tampilkanRiwayat() {
+            const tbody = document.getElementById('riwayatAbsensi');
+            tbody.innerHTML = '';
+
+            // Ambil filter tanggal
+            const tanggalMulai = document.getElementById('tanggalMulai').value;
+            const tanggalAkhir = document.getElementById('tanggalAkhir').value;
+
+            // Filter data berdasarkan tanggal
+            let riwayatFiltered = [...dataAbsensi];
+            
+            if (tanggalMulai) {
+                riwayatFiltered = riwayatFiltered.filter(absen => absen.tanggal >= tanggalMulai);
+            }
+            
+            if (tanggalAkhir) {
+                riwayatFiltered = riwayatFiltered.filter(absen => absen.tanggal <= tanggalAkhir);
+            }
+
+            // Filter berdasarkan kelas jika diperlukan (HANYA jika bukan 'semua')
+            if (kelasFilter !== 'semua') {
+                riwayatFiltered = riwayatFiltered.filter(absen => absen.kelas === kelasFilter);
+            }
+
+            // Urutkan berdasarkan tanggal terbaru, lalu nama
+            const riwayatSorted = riwayatFiltered.sort((a, b) => {
+                const dateCompare = new Date(b.tanggal) - new Date(a.tanggal);
+                if (dateCompare !== 0) return dateCompare;
+                return a.nama.localeCompare(b.nama);
+            });
+
+            if (riwayatSorted.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="4" class="px-2 md:px-4 py-6 md:py-8 text-center text-xs md:text-sm text-gray-500">
+                        ${kelasFilter === 'semua' ? 'Belum ada data riwayat ketidakhadiran' : `Tidak ada data riwayat untuk kelas ${kelasFilter}`}
+                    </td>
+                `;
+                tbody.appendChild(row);
+                return;
+            }
+
+            riwayatSorted.forEach(absen => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                const statusClass = {
+                    'hadir': 'bg-green-100 text-green-800',
+                    'sakit': 'bg-yellow-100 text-yellow-800',
+                    'izin': 'bg-blue-100 text-blue-800',
+                    'alpa': 'bg-red-100 text-red-800'
+                };
+
+                row.innerHTML = `
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-xs md:text-sm text-gray-900">${new Date(absen.tanggal).toLocaleDateString('id-ID')}</td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-xs md:text-sm font-medium text-gray-900">
+                        <div class="truncate max-w-32 md:max-w-none" title="${absen.nama}">${absen.nama}</div>
+                        <div class="text-xs text-gray-500 sm:hidden">${absen.kelas}</div>
+                    </td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-xs md:text-sm text-gray-700 hidden sm:table-cell">${absen.kelas}</td>
+                    <td class="px-2 md:px-4 py-2 md:py-3 text-center">
+                        <span class="px-2 py-1 text-xs font-medium rounded-full ${statusClass[absen.status]}">
+                            ${absen.status.toUpperCase()}
+                        </span>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Fungsi untuk reset filter tanggal
+        function resetFilterTanggal() {
+            document.getElementById('tanggalMulai').value = '';
+            document.getElementById('tanggalAkhir').value = '';
+            tampilkanRiwayat();
+        }
+
+        // Fungsi untuk download spreadsheet harian
+        function downloadSpreadsheet() {
+            const tanggal = document.getElementById('tanggalAbsen').value;
+            const absenHariIni = dataAbsensi.filter(absen => absen.tanggal === tanggal);
+            
+            if (absenHariIni.length === 0) {
+                alert('Belum ada data ketidakhadiran untuk hari ini!');
+                return;
+            }
+
+            // Buat CSV content
+            let csvContent = "Tanggal,Nama,Kelas,NIS,Status,Waktu\n";
+            
+            absenHariIni.forEach(absen => {
+                csvContent += `${absen.tanggal},${absen.nama},${absen.kelas},${absen.nis},${absen.status.toUpperCase()},${absen.waktu}\n`;
+            });
+
+            // Download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `ketidakhadiran_${tanggal}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Fungsi untuk download rekap bulanan
+        function downloadRekapBulanan() {
+            if (dataAbsensi.length === 0) {
+                alert('Belum ada data untuk direkap!');
+                return;
+            }
+
+            const bulanIni = new Date().toISOString().slice(0, 7); // YYYY-MM
+            const absenBulanIni = dataAbsensi.filter(absen => absen.tanggal.startsWith(bulanIni));
+
+            if (absenBulanIni.length === 0) {
+                alert('Belum ada data untuk bulan ini!');
+                return;
+            }
+
+            // Buat rekap per siswa
+            const rekapSiswa = {};
+            
+            absenBulanIni.forEach(absen => {
+                const key = `${absen.nama}_${absen.kelas}_${absen.nis}`;
+                if (!rekapSiswa[key]) {
+                    rekapSiswa[key] = {
+                        nama: absen.nama,
+                        kelas: absen.kelas,
+                        nis: absen.nis,
+                        sakit: 0,
+                        izin: 0,
+                        alpa: 0,
+                        total: 0
+                    };
+                }
+                rekapSiswa[key][absen.status]++;
+                rekapSiswa[key].total++;
+            });
+
+            // Buat CSV content
+            let csvContent = "Nama,Kelas,NIS,Sakit,Izin,Alpa,Total Tidak Masuk\n";
+            
+            Object.values(rekapSiswa).forEach(siswa => {
+                csvContent += `${siswa.nama},${siswa.kelas},${siswa.nis},${siswa.sakit},${siswa.izin},${siswa.alpa},${siswa.total}\n`;
+            });
+
+            // Download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `rekap_bulanan_${bulanIni}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Fungsi untuk menghapus semua data
+        function hapusSemuaData() {
+            if (confirm('Yakin ingin menghapus SEMUA data absensi? Data yang sudah dihapus tidak dapat dikembalikan!')) {
+                if (confirm('Konfirmasi sekali lagi - SEMUA data absensi akan dihapus permanen!')) {
+                    dataAbsensi = [];
+                    localStorage.removeItem('dataAbsensiSiswa');
+                    tampilkanDaftarSiswa();
+                    tampilkanRiwayat();
+                    alert('Semua data absensi telah dihapus!');
+                }
+            }
+        }
+
+        // Event listener untuk perubahan tanggal
+        document.getElementById('tanggalAbsen').addEventListener('change', function() {
+            tampilkanDaftarSiswa();
+        });
+
+        // Event listener untuk filter riwayat
+        document.getElementById('tanggalMulai').addEventListener('change', function() {
+            tampilkanRiwayat();
+        });
+
+        document.getElementById('tanggalAkhir').addEventListener('change', function() {
+            tampilkanRiwayat();
+        });
+
+        // Inisialisasi dengan data siswa asli
+        function initDataSiswa() {
+            dataSiswa = [
+                // Kelas XI RPL 1
+                { id: 1, nama: 'ABDUL HARITS', kelas: 'XI RPL 1', nis: '2023001' },
+                { id: 2, nama: 'ABDULLAH RAYHAN AL-AYYUBI', kelas: 'XI RPL 1', nis: '2023002' },
+                { id: 3, nama: 'ADITYA ANGGARA PUTRA', kelas: 'XI RPL 1', nis: '2023003' },
+                { id: 4, nama: 'ADVENT IMANUEL', kelas: 'XI RPL 1', nis: '2023004' },
+                { id: 5, nama: 'BADRINA KAMILAH AKHBAARY', kelas: 'XI RPL 1', nis: '2023005' },
+                { id: 6, nama: 'CAHAYA SABNAH SAHFITRI', kelas: 'XI RPL 1', nis: '2023006' },
+                { id: 7, nama: 'DEFA ASRI KURNIAWATI', kelas: 'XI RPL 1', nis: '2023007' },
+                { id: 8, nama: 'FAHRI AFFANDI', kelas: 'XI RPL 1', nis: '2023008' },
+                { id: 9, nama: 'FATHAN DENING KAYANA', kelas: 'XI RPL 1', nis: '2023009' },
+                { id: 10, nama: 'FIRMAN NUR SOLEH', kelas: 'XI RPL 1', nis: '2023010' },
+                { id: 11, nama: 'GIBRANT SYAHREZA WIJAYA', kelas: 'XI RPL 1', nis: '2023011' },
+                { id: 12, nama: 'HALWA HASHIFAH', kelas: 'XI RPL 1', nis: '2023012' },
+                { id: 13, nama: 'INDIRA MELIANA ZAHRA', kelas: 'XI RPL 1', nis: '2023013' },
+                { id: 14, nama: 'KHARISMA HAJAR ANWAR', kelas: 'XI RPL 1', nis: '2023014' },
+                { id: 15, nama: 'LIVO MARCELINO', kelas: 'XI RPL 1', nis: '2023015' },
+                { id: 16, nama: 'MASAGUS MOCHAMAD RIFQY', kelas: 'XI RPL 1', nis: '2023016' },
+                { id: 17, nama: 'MOCHAMAD FADHLI AL BAASITH', kelas: 'XI RPL 1', nis: '2023017' },
+                { id: 18, nama: 'MUHAMAD AFIF DHAIFULLOH', kelas: 'XI RPL 1', nis: '2023018' },
+                { id: 19, nama: 'MUHAMMAD ELANG RABBANI', kelas: 'XI RPL 1', nis: '2023019' },
+                { id: 20, nama: 'NADHIENNIA MAULANA', kelas: 'XI RPL 1', nis: '2023020' },
+                { id: 21, nama: 'NATHANIA DAHAYU INDURASMI', kelas: 'XI RPL 1', nis: '2023021' },
+                { id: 22, nama: 'NIHAT HERLANGGA', kelas: 'XI RPL 1', nis: '2023022' },
+                { id: 23, nama: 'NUR AISYAH MEL SABILA', kelas: 'XI RPL 1', nis: '2023023' },
+                { id: 24, nama: 'NUR SYIFA KHOIRUNNISA', kelas: 'XI RPL 1', nis: '2023024' },
+                { id: 25, nama: 'RADEN FAJAR BUANA RIZKY', kelas: 'XI RPL 1', nis: '2023025' },
+                { id: 26, nama: 'RADITHYA ARDIN SUDRAJAT', kelas: 'XI RPL 1', nis: '2023026' },
+                { id: 27, nama: 'RAISYA HAURA ALIFTANIA', kelas: 'XI RPL 1', nis: '2023027' },
+                { id: 28, nama: 'RAKA RADITYA', kelas: 'XI RPL 1', nis: '2023028' },
+                { id: 29, nama: 'RAKSA DEWA FARABY', kelas: 'XI RPL 1', nis: '2023029' },
+                { id: 30, nama: 'RENALDI AHMAD RAMADHAN', kelas: 'XI RPL 1', nis: '2023030' },
+                { id: 31, nama: 'RIZELTO ATTARIO', kelas: 'XI RPL 1', nis: '2023031' },
+                { id: 32, nama: 'SAKHA PUTRA SOFARI', kelas: 'XI RPL 1', nis: '2023032' },
+                { id: 33, nama: 'STEFANY BLEZE NEIRA', kelas: 'XI RPL 1', nis: '2023033' },
+                { id: 34, nama: 'SYIFA MAGHFIRA OKTAVIANI', kelas: 'XI RPL 1', nis: '2023034' },
+                { id: 35, nama: 'ZAHARA AMELIA PUTRI', kelas: 'XI RPL 1', nis: '2023035' },
+                { id: 36, nama: 'ZAHRA KAMILA EFENDI', kelas: 'XI RPL 1', nis: '2023036' },
+
+                // Kelas XI RPL 2
+                { id: 37, nama: 'AHMAD FAQIL', kelas: 'XI RPL 2', nis: '2023037' },
+                { id: 38, nama: 'AIRA YASMIN DJAKILA', kelas: 'XI RPL 2', nis: '2023038' },
+                { id: 39, nama: 'AKBAR WALIDINATA', kelas: 'XI RPL 2', nis: '2023039' },
+                { id: 40, nama: 'ANANDYTA PUTRI SUCIPTO', kelas: 'XI RPL 2', nis: '2023040' },
+                { id: 41, nama: 'ANDINI SEPTIA RAHMADANI', kelas: 'XI RPL 2', nis: '2023041' },
+                { id: 42, nama: 'ANILA ESHAL', kelas: 'XI RPL 2', nis: '2023042' },
+                { id: 43, nama: 'ANSORI FAHMI', kelas: 'XI RPL 2', nis: '2023043' },
+                { id: 44, nama: 'FAKHRI CAESARAINANTO', kelas: 'XI RPL 2', nis: '2023044' },
+                { id: 45, nama: 'FAREL AL AFIEF', kelas: 'XI RPL 2', nis: '2023045' },
+                { id: 46, nama: 'FATIA AL ZAHRA', kelas: 'XI RPL 2', nis: '2023046' },
+                { id: 47, nama: 'FEIRUZ NADHIF ADITYA NURRACHMAN', kelas: 'XI RPL 2', nis: '2023047' },
+                { id: 48, nama: 'FILTHAN DEMIANT', kelas: 'XI RPL 2', nis: '2023048' },
+                { id: 49, nama: 'ISNI NUR AINI', kelas: 'XI RPL 2', nis: '2023049' },
+                { id: 50, nama: 'JIHAN ZASKIA', kelas: 'XI RPL 2', nis: '2023050' },
+                { id: 51, nama: 'JOFAN WISNU NIGROHO', kelas: 'XI RPL 2', nis: '2023051' },
+                { id: 52, nama: 'JOSE ANDREANO SIMBOLON', kelas: 'XI RPL 2', nis: '2023052' },
+                { id: 53, nama: 'KEISHYA MARVA ELLENA', kelas: 'XI RPL 2', nis: '2023053' },
+                { id: 54, nama: 'KHALISA CAHAYA MEDINA', kelas: 'XI RPL 2', nis: '2023054' },
+                { id: 55, nama: 'KIRANA NATHANIA AZIZZA', kelas: 'XI RPL 2', nis: '2023055' },
+                { id: 56, nama: 'KISWA NUR FAIZA', kelas: 'XI RPL 2', nis: '2023056' },
+                { id: 57, nama: 'MUHAMMAD FADHEL RUZAIN', kelas: 'XI RPL 2', nis: '2023057' },
+                { id: 58, nama: 'MUHAMMAD FAHRI AKBAR', kelas: 'XI RPL 2', nis: '2023058' },
+                { id: 59, nama: 'MUHAMMAD HABIBI', kelas: 'XI RPL 2', nis: '2023059' },
+                { id: 60, nama: 'MUHAMMAD HAIKAL RASYAPUTRA', kelas: 'XI RPL 2', nis: '2023060' },
+                { id: 61, nama: 'MUHAMMAD IHYA ULUMIDDIN', kelas: 'XI RPL 2', nis: '2023061' },
+                { id: 62, nama: 'MUHAMMAD RAFFAH', kelas: 'XI RPL 2', nis: '2023062' },
+                { id: 63, nama: 'MUHAMMAD REVAND FAHLEVI', kelas: 'XI RPL 2', nis: '2023063' },
+                { id: 64, nama: 'NUR HUSNA SYA\'BANDIAH', kelas: 'XI RPL 2', nis: '2023064' },
+                { id: 65, nama: 'NUR USHWATUN HASANAH', kelas: 'XI RPL 2', nis: '2023065' },
+                { id: 66, nama: 'RACHEL PUTRI', kelas: 'XI RPL 2', nis: '2023066' },
+                { id: 67, nama: 'RIFA AZHAR RAHMADHAN', kelas: 'XI RPL 2', nis: '2023067' },
+                { id: 68, nama: 'RIFDAH RIHHADATUL AISY', kelas: 'XI RPL 2', nis: '2023068' },
+                { id: 69, nama: 'SHELLY NOVELLA', kelas: 'XI RPL 2', nis: '2023069' },
+                { id: 70, nama: 'TONI WIYANTO', kelas: 'XI RPL 2', nis: '2023070' },
+                { id: 71, nama: 'ZIDANE ACHMAD NURJAYYIN', kelas: 'XI RPL 2', nis: '2023071' },
+
+                // Kelas XII RPL
+                { id: 108, nama: 'ALIF RAMADHANI', kelas: 'XII RPL', nis: '12339' },
+                { id: 109, nama: 'ANGGISNA FEBRIYANI', kelas: 'XII RPL', nis: '12340' },
+                { id: 110, nama: 'ASYFA NURRAHMA', kelas: 'XII RPL', nis: '12341' },
+                { id: 111, nama: 'BINTANG YUDHA PUTRA PURNOMO', kelas: 'XII RPL', nis: '12342' },
+                { id: 112, nama: 'CANTIKA AZKA AQILA', kelas: 'XII RPL', nis: '12343' },
+                { id: 113, nama: 'DIMAS PRADIPTA MULYA', kelas: 'XII RPL', nis: '12344' },
+                { id: 114, nama: 'ELANG NUR FADILLAH', kelas: 'XII RPL', nis: '12345' },
+                { id: 115, nama: 'FADHLAN AGHNATAN', kelas: 'XII RPL', nis: '12346' },
+                { id: 116, nama: 'FAJRI SUHADA HAJAT', kelas: 'XII RPL', nis: '12347' },
+                { id: 117, nama: 'FITRI HANDAYANI', kelas: 'XII RPL', nis: '12348' },
+                { id: 118, nama: 'HUSNI MUBAROK', kelas: 'XII RPL', nis: '12349' },
+                { id: 119, nama: 'IBNU HABIBULLAH', kelas: 'XII RPL', nis: '12350' },
+                { id: 120, nama: 'IRFA ZAHRA TUZZIQRIYAH', kelas: 'XII RPL', nis: '12351' },
+                { id: 121, nama: 'JORDANIUS HALOMOAN HUTAPEA', kelas: 'XII RPL', nis: '12352' },
+                { id: 122, nama: 'KIRANIA NUR FATIMAH', kelas: 'XII RPL', nis: '12353' },
+                { id: 123, nama: 'MUHAMMAD AKHSEL DWINANDA', kelas: 'XII RPL', nis: '12354' },
+                { id: 124, nama: 'MUHAMMAD AMRI IKHDA RIFAAN', kelas: 'XII RPL', nis: '12356' },
+                { id: 125, nama: 'MUHAMMAD ARTHUR FADILAH', kelas: 'XII RPL', nis: '12357' },
+                { id: 126, nama: 'MUHAMMAD ILYASA', kelas: 'XII RPL', nis: '12358' },
+                { id: 127, nama: 'MUHAMMAD NABIL AL GHIFARI', kelas: 'XII RPL', nis: '12359' },
+                { id: 128, nama: 'MUKAFI ARZAQA', kelas: 'XII RPL', nis: '12360' },
+                { id: 129, nama: 'NELSI CORNELIA', kelas: 'XII RPL', nis: '12361' },
+                { id: 130, nama: 'NUR MUHAMAD NAUFAL', kelas: 'XII RPL', nis: '12362' },
+                { id: 131, nama: 'RADITYA PUTRANTORO', kelas: 'XII RPL', nis: '12363' },
+                { id: 132, nama: 'RAKA PRATAMA SAFIRA', kelas: 'XII RPL', nis: '12364' },
+                { id: 133, nama: 'RIZKI MAULANA FIRDAUS', kelas: 'XII RPL', nis: '12365' },
+                { id: 134, nama: 'RIZQI ALFARIANSYAH SALIM', kelas: 'XII RPL', nis: '12366' },
+                { id: 135, nama: 'RIZQI TIRTA AYU', kelas: 'XII RPL', nis: '12367' },
+                { id: 136, nama: 'SAYID ARIP', kelas: 'XII RPL', nis: '12368' },
+                { id: 137, nama: 'SEKAR INDAH LESTARI', kelas: 'XII RPL', nis: '12369' },
+                { id: 138, nama: 'SULTAN ARHABURRIZQI EL QUDSI', kelas: 'XII RPL', nis: '12370' },
+                { id: 139, nama: 'SUNANDIKA', kelas: 'XII RPL', nis: '12371' },
+                { id: 140, nama: 'TADZKYA SANINA', kelas: 'XII RPL', nis: '12372' },
+                { id: 141, nama: 'YAAHANIIZH MUTIARA', kelas: 'XII RPL', nis: '12373' },
+                { id: 142, nama: 'ZALFA APRILIA JUVENTINI', kelas: 'XII RPL', nis: '12374' },
+
+                // Kelas X RPL
+                { id: 72, nama: 'ABIYASHA NADYA OLIVIA', kelas: 'X RPL', nis: '2024001' },
+                { id: 73, nama: 'ADILLA NURIL HANDOYO', kelas: 'X RPL', nis: '2024002' },
+                { id: 74, nama: 'AFNI LABIIBAH AFIFAH', kelas: 'X RPL', nis: '2024003' },
+                { id: 75, nama: 'AHMAD AFRIANO', kelas: 'X RPL', nis: '2024004' },
+                { id: 76, nama: 'AISYAH NUR ABDILLAH RAMADHANI', kelas: 'X RPL', nis: '2024005' },
+                { id: 77, nama: 'AKBAR AFANDI', kelas: 'X RPL', nis: '2024006' },
+                { id: 78, nama: 'ALEXSANDER CAESAR HETHARIA', kelas: 'X RPL', nis: '2024007' },
+                { id: 79, nama: 'ALIYAH RAMADHANI', kelas: 'X RPL', nis: '2024008' },
+                { id: 80, nama: 'ARYA RADITIA UTAMA', kelas: 'X RPL', nis: '2024009' },
+                { id: 81, nama: 'BAYU EKA PUTRA', kelas: 'X RPL', nis: '2024010' },
+                { id: 82, nama: 'CHOIRULLOH ACHMAD DONI', kelas: 'X RPL', nis: '2024011' },
+                { id: 83, nama: 'CINTA MAURA PUTRI', kelas: 'X RPL', nis: '2024012' },
+                { id: 84, nama: 'DENIS INDINAR', kelas: 'X RPL', nis: '2024013' },
+                { id: 85, nama: 'DEWO NDARU TUNJUNG BIRU', kelas: 'X RPL', nis: '2024014' },
+                { id: 86, nama: 'DIAZ RIZQI ARNANDI', kelas: 'X RPL', nis: '2024015' },
+                { id: 87, nama: 'EKA BIMA ALFIANSYAH', kelas: 'X RPL', nis: '2024016' },
+                { id: 88, nama: 'ERNES NADIRA PUTRI', kelas: 'X RPL', nis: '2024017' },
+                { id: 89, nama: 'FERDIO REYVANZA', kelas: 'X RPL', nis: '2024018' },
+                { id: 90, nama: 'FREDDY HASIHOLAN HUTAGALUNG', kelas: 'X RPL', nis: '2024019' },
+                { id: 91, nama: 'KESILLA DESTA APRILLIA', kelas: 'X RPL', nis: '2024020' },
+                { id: 92, nama: 'KEVIN NEO RACHADIAN', kelas: 'X RPL', nis: '2024021' },
+                { id: 93, nama: 'KIRANA PUTRI SASKIA', kelas: 'X RPL', nis: '2024022' },
+                { id: 94, nama: 'MIKHAIL FARIZI', kelas: 'X RPL', nis: '2024023' },
+                { id: 95, nama: 'MUHAMAD RIZKI PUTRA', kelas: 'X RPL', nis: '2024024' },
+                { id: 96, nama: 'MUHAMMAD FARREL AL ZAHIR', kelas: 'X RPL', nis: '2024025' },
+                { id: 97, nama: 'MUHAMMAD FATHAN HIDAYAT', kelas: 'X RPL', nis: '2024026' },
+                { id: 98, nama: 'NAUFAL HILMYANDRA', kelas: 'X RPL', nis: '2024027' },
+                { id: 99, nama: 'NHAMIRRA AZKA DIFANI', kelas: 'X RPL', nis: '2024028' },
+                { id: 100, nama: 'RAHANDIKA ALWIYANSAH', kelas: 'X RPL', nis: '2024029' },
+                { id: 101, nama: 'RAIHAN WAHYU PRATAMA', kelas: 'X RPL', nis: '2024030' },
+                { id: 102, nama: 'RAKHA ATHALLAH', kelas: 'X RPL', nis: '2024031' },
+                { id: 103, nama: 'RHAFI AULIA RAHMAN', kelas: 'X RPL', nis: '2024032' },
+                { id: 104, nama: 'RIKZA FADHLI ABARUZ', kelas: 'X RPL', nis: '2024033' },
+                { id: 105, nama: 'SITI MARWAH', kelas: 'X RPL', nis: '2024034' },
+                { id: 106, nama: 'TINO SYA\'BAN LUMINTANG', kelas: 'X RPL', nis: '2024035' },
+                { id: 107, nama: 'ZOE EZRA RAUUF WAHYUDI', kelas: 'X RPL', nis: '2024036' }
+            ];
+            tampilkanDaftarSiswa();
+        }
+
+        // Jalankan inisialisasi
+        initDataSiswa();
+        
+        // Muat data yang tersimpan saat halaman dimuat
+        muatData();
+        
+        // Tampilkan data setelah dimuat
+        tampilkanDaftarSiswa();
+        tampilkanRiwayat();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97bbbba517c3c6b2',t:'MTc1NzMwNjA2MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
